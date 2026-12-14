@@ -330,6 +330,7 @@ function pythonRunner(sys) {
 }
 
 /** The project's Python tests under coverage.py with branch coverage. Unittest-style tests run under pytest too.
+ * The report ignores files the tests generated and removed (`-i`), which have no source left.
  * @param {System} sys @param {number} tests @returns {Coverage} */
 export function pythonCoverage(sys, tests) {
   if (tests === 0) return { status: "no_tests" };
@@ -339,7 +340,7 @@ export function pythonCoverage(sys, tests) {
   ensurePythonModule(sys, py, "coverage");
   const scope = hasCoverageConfig(sys) ? [] : ["--source=.", "--omit=" + PY_OMIT];
   const result = sys.run(py, ["-m", "coverage", "run", "--branch", ...scope, ...runner.args], COVERAGE_TIMEOUT_MS, runner.env);
-  sys.run(py, ["-m", "coverage", "json", "-o", PY_COVERAGE], COVERAGE_TIMEOUT_MS);
+  sys.run(py, ["-m", "coverage", "json", "-i", "-o", PY_COVERAGE], COVERAGE_TIMEOUT_MS);
   const coverage = runner.ran(result) ? coverageFromPython(jsonObject(sys, PY_COVERAGE), result) : { status: "failed" };
   return { ...coverage, passed: result.status === 0 };
 }

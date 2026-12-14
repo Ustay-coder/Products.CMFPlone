@@ -11,7 +11,7 @@ name: MergeGrade
 on:
   pull_request:
   push:
-    branches: ["master"]
+    branches: [master]
 
 permissions:
   contents: read
@@ -60,6 +60,15 @@ jobs:
           elif [ -f package-lock.json ]; then npm ci
           else npm install --no-audit --no-fund
           fi
+
+      # Locales the project's own CI generates (Plone's tests need nl_NL@euro and others).
+      - name: Generate locales
+        if: hashFiles('pyproject.toml', 'requirements.txt', 'setup.py', 'setup.cfg') != ''
+        continue-on-error: true
+        run: |
+          grep -rhoE 'locale-gen( +[A-Za-z0-9_.@-]+)+' .github tox.ini .meta.toml 2>/dev/null | sed -E 's/^locale-gen +//' | tr ' ' '\n' | sort -u | while read -r l; do
+            [ -n "$l" ] && sudo locale-gen "$l"
+          done
 
       # uv, Poetry and Pipenv install into .venv, which measure.mjs then uses.
       - name: Install Python dependencies
